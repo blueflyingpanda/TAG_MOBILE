@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
-/// Right tilt guesses; left tilt skips. Change this value to switch axes.
-enum _TiltAxis { x, y }
+/// Right swipe guesses; left swipe skips.
+enum _SwipePlane { zy, xy }
 
-const _tiltAxis = _TiltAxis.x;
+const _swipePlane = _SwipePlane.zy;
 
 class TiltDetector {
   TiltDetector({
     required this.onTilt,
-    this.threshold = 5.5,
-    this.neutral = 4.5,
+    this.threshold = 3.2,
+    this.neutral = 1.2,
     this.cooldown = const Duration(milliseconds: 950),
     this.settle = const Duration(milliseconds: 500),
     this.tiltHold = const Duration(milliseconds: 120),
@@ -29,7 +29,7 @@ class TiltDetector {
 
   final debug = ValueNotifier<String>('датчик: нет данных');
 
-  StreamSubscription<AccelerometerEvent>? _sub;
+  StreamSubscription<GyroscopeEvent>? _sub;
   bool _armed = false;
   DateTime? _lastTiltAt;
   DateTime? _neutralSince;
@@ -42,11 +42,11 @@ class TiltDetector {
     _lastTiltAt = null;
     _neutralSince = null;
     _resetTiltCandidate();
-    _sub = accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval)
+    _sub = gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval)
         .listen((e) {
-          final roll = switch (_tiltAxis) {
-            _TiltAxis.x => -e.x,
-            _TiltAxis.y => e.y,
+          final roll = switch (_swipePlane) {
+            _SwipePlane.zy => -e.z + (-e.y * 0.5),
+            _SwipePlane.xy => -e.x + (e.y * 0.5),
           };
           final now = DateTime.now();
 
@@ -63,16 +63,16 @@ class TiltDetector {
             }
 
             debug.value =
-                'roll=${roll.toStringAsFixed(1)}  '
+                'swipe=${roll.toStringAsFixed(1)}  '
                 '${_armed
                     ? "ГОТОВ"
                     : coolingDown
                     ? "пауза после жеста"
-                    : "жду вертикаль"}';
+                    : "жду стабилизацию"}';
             return;
           }
 
-          debug.value = 'roll=${roll.toStringAsFixed(1)}  ГОТОВ';
+          debug.value = 'swipe=${roll.toStringAsFixed(1)}  ГОТОВ';
           final guessed = roll >= threshold
               ? rightIsGuessed
               : roll <= -threshold
@@ -97,7 +97,7 @@ class TiltDetector {
     _neutralSince = null;
     _resetTiltCandidate();
     _lastTiltAt = DateTime.now();
-    debug.value = 'roll=${roll.toStringAsFixed(1)}  пауза после жеста';
+    debug.value = 'swipe=${roll.toStringAsFixed(1)}  пауза после жеста';
     onTilt(guessed);
   }
 
