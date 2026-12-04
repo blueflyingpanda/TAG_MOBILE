@@ -9,6 +9,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../game/game_logic.dart';
+import '../../game/tasks.dart';
 import '../../state/providers.dart';
 import '../../ui/widgets.dart';
 import 'card_stack.dart';
@@ -35,6 +36,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   bool _active = false;
   bool _ending = false;
   List<String> _roundWords = const [];
+  List<String> _tasks = const [];
   int _wordIndex = 0;
   String? _currentWord;
   List<WordResult> _results = const [];
@@ -100,6 +102,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       _active = true;
       _ending = false;
       _roundWords = deck;
+      _tasks = shuffled(taskTexts[ref.read(localeProvider)]!);
       _wordIndex = 0;
       _currentWord = deck.first;
       _results = const [];
@@ -214,6 +217,11 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       _timerStart = DateTime.now().subtract(Duration(seconds: elapsed));
     });
     _startTicker();
+  }
+
+  String? _taskAt(GameState game, int index) {
+    if (!game.settings.tasks) return null;
+    return taskFor(game.wordsUsed.length + index + 1, _tasks);
   }
 
   Future<void> _newGame() async {
@@ -376,6 +384,8 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                   index: _wordIndex,
                   currentWord: _currentWord,
                   backWord: backWord,
+                  currentTask: _taskAt(game, _wordIndex),
+                  backTask: _taskAt(game, _wordIndex + 1),
                   locked: _exiting || _cheating || _paused,
                   overlay: overlay,
                   onSwipe: _handleWord,
