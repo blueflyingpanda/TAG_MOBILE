@@ -1,21 +1,17 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
-/// Right swipe guesses; left swipe skips.
-enum _SwipePlane { zy, xy }
-
-const _swipePlane = _SwipePlane.zy;
+const _tiltConfirmationWindow = Duration(milliseconds: 80);
 
 class TiltDetector {
   TiltDetector({
     required this.onTilt,
-    this.threshold = 3.2,
-    this.neutral = 1.2,
-    this.cooldown = const Duration(milliseconds: 950),
-    this.settle = const Duration(milliseconds: 500),
-    this.tiltHold = const Duration(milliseconds: 120),
+    this.threshold = 2.6,
+    this.neutral = 0.8,
+    this.cooldown = const Duration(milliseconds: 1000),
+    this.settle = const Duration(milliseconds: 200),
+    this.tiltHold = Duration.zero,
     this.rightIsGuessed = true,
   });
 
@@ -27,13 +23,11 @@ class TiltDetector {
   final Duration tiltHold;
   final bool rightIsGuessed;
 
-  final debug = ValueNotifier<String>('датчик: нет данных');
-
   StreamSubscription<GyroscopeEvent>? _sub;
   bool _armed = false;
   DateTime? _lastTiltAt;
   DateTime? _neutralSince;
-  DateTime? _tiltSince;
+  DateTime? _candidateSince;
   bool? _candidateGuessed;
 
   void start() {
@@ -44,10 +38,7 @@ class TiltDetector {
     _resetTiltCandidate();
     _sub = gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval)
         .listen((e) {
-          final roll = switch (_swipePlane) {
-            _SwipePlane.zy => -e.z + (-e.y * 0.5),
-            _SwipePlane.xy => -e.x + (e.y * 0.5),
-          };
+          final roll = -e.z + (-e.y * 0.5);
           final now = DateTime.now();
 
           if (!_armed) {
@@ -62,34 +53,37 @@ class TiltDetector {
               if (now.difference(_neutralSince!) >= settle) _armed = true;
             }
 
-            debug.value =
-                'swipe=${roll.toStringAsFixed(1)}  '
-                '${_armed
-                    ? "ГОТОВ"
-                    : coolingDown
-                    ? "пауза после жеста"
-                    : "жду стабилизацию"}';
             return;
           }
 
-          debug.value = 'swipe=${roll.toStringAsFixed(1)}  ГОТОВ';
           final guessed = roll >= threshold
               ? rightIsGuessed
               : roll <= -threshold
               ? !rightIsGuessed
               : null;
-          if (guessed == null) {
+
+          final candidate = _candidateGuessed;
+          if (candidate != null) {
+            final candidateAt = _candidateSince;
+            final withinWindow =
+                candidateAt != null &&
+                now.difference(candidateAt) <= _tiltConfirmationWindow;
+            final sameDirection = (roll >= 0 ? rightIsGuessed : !rightIsGuessed) == candidate;
+            if (withinWindow && sameDirection && roll.abs() >= neutral) {
+              _fire(roll, candidate);
+              return;
+            }
+
             _resetTiltCandidate();
+          }
+
+          if (guessed == null) {
             return;
           }
 
-          if (_candidateGuessed != guessed) {
-            _candidateGuessed = guessed;
-            _tiltSince = now;
-          } else if (now.difference(_tiltSince!) >= tiltHold) {
-            _fire(roll, guessed);
-          }
-        }, onError: (Object err) => debug.value = 'ошибка датчика: $err');
+          _candidateGuessed = guessed;
+          _candidateSince = now;
+        });
   }
 
   void _fire(double roll, bool guessed) {
@@ -97,12 +91,11 @@ class TiltDetector {
     _neutralSince = null;
     _resetTiltCandidate();
     _lastTiltAt = DateTime.now();
-    debug.value = 'swipe=${roll.toStringAsFixed(1)}  пауза после жеста';
     onTilt(guessed);
   }
 
   void _resetTiltCandidate() {
-    _tiltSince = null;
+    _candidateSince = null;
     _candidateGuessed = null;
   }
 
