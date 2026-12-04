@@ -335,6 +335,7 @@ class GameSettings {
     required this.pointsRequired,
     required this.roundTimer,
     required this.skipPenalty,
+    this.tasks = false,
   });
 
   final GameTheme theme;
@@ -343,6 +344,7 @@ class GameSettings {
   final int pointsRequired; // 10-100
   final int roundTimer; // 15-120, step 15
   final bool skipPenalty;
+  final bool tasks;
 
   factory GameSettings.fromJson(Map<String, dynamic> j) => GameSettings(
         theme: GameTheme.fromJson(j['theme'] as Map<String, dynamic>),
@@ -351,6 +353,7 @@ class GameSettings {
         pointsRequired: (j['pointsRequired'] as num).toInt(),
         roundTimer: (j['roundTimer'] as num).toInt(),
         skipPenalty: j['skipPenalty'] as bool? ?? false,
+        tasks: j['tasks'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -360,6 +363,7 @@ class GameSettings {
         'pointsRequired': pointsRequired,
         'roundTimer': roundTimer,
         'skipPenalty': skipPenalty,
+        'tasks': tasks,
       };
 }
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../game/tasks.dart';
 import '../../state/providers.dart';
 import '../../ui/widgets.dart';
 
@@ -27,6 +28,7 @@ class _GameSetupFormState extends ConsumerState<GameSetupForm> {
   double _points = 50;
   double _timer = 60;
   bool _skipPenalty = true;
+  bool _tasks = false;
   bool _starting = false;
 
   void _toggleTeam(String team) {
@@ -52,6 +54,7 @@ class _GameSetupFormState extends ConsumerState<GameSetupForm> {
           pointsRequired: _points.round(),
           roundTimer: _timer.round().clamp(15, 120),
           skipPenalty: _skipPenalty,
+          tasks: _tasks,
         ));
     if (mounted) context.go('/play');
   }
@@ -59,6 +62,7 @@ class _GameSetupFormState extends ConsumerState<GameSetupForm> {
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(tProvider);
+    final locale = ref.watch(localeProvider);
     final c = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,6 +126,13 @@ class _GameSetupFormState extends ConsumerState<GameSetupForm> {
                 title: Text(t.gs_skipPenalty, style: const TextStyle(fontWeight: FontWeight.w600)),
                 value: _skipPenalty,
                 onChanged: (v) => setState(() => _skipPenalty = v),
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(tasksLabel[locale]!, style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text(tasksHint[locale]!, style: TextStyle(fontSize: 13, color: c.textA(0.6))),
+                value: _tasks,
+                onChanged: (v) => setState(() => _tasks = v),
               ),
             ],
           ),

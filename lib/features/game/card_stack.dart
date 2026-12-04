@@ -35,10 +35,11 @@ class _Pose {
 }
 
 class _Exiting {
-  _Exiting(this.id, this.word, this.fromX, this.direction);
+  _Exiting(this.id, this.word, this.task, this.fromX, this.direction);
 
   final int id;
   final String word;
+  final String? task;
   final double fromX;
   final int direction; // +1 guessed (right), -1 skipped (left)
 }
@@ -51,6 +52,8 @@ class CardStack extends StatefulWidget {
     required this.index,
     required this.currentWord,
     required this.backWord,
+    this.currentTask,
+    this.backTask,
     required this.locked,
     required this.overlay,
     required this.onSwipe,
@@ -59,6 +62,8 @@ class CardStack extends StatefulWidget {
   final int index;
   final String? currentWord;
   final String? backWord;
+  final String? currentTask;
+  final String? backTask;
 
   /// Ignore drags (card exiting, paused, cheating detected).
   final bool locked;
@@ -95,7 +100,7 @@ class CardStackState extends State<CardStack> with TickerProviderStateMixin {
     HapticFeedback.lightImpact();
     _snapBack.stop();
     setState(() {
-      _exiting.add(_Exiting(_exitSeq++, word, _dragX.value, guessed ? 1 : -1));
+      _exiting.add(_Exiting(_exitSeq++, word, widget.currentTask, _dragX.value, guessed ? 1 : -1));
       _flungKey = _keyFor(widget.index, word);
       _dragging = false;
     });
@@ -166,12 +171,13 @@ class CardStackState extends State<CardStack> with TickerProviderStateMixin {
           alignment: Alignment.topCenter,
           children: [
             if (showDeck && back != null)
-              slot(_keyFor(widget.index + 1, back), _DeckCard(word: back, isFront: false, size: size)),
+              slot(_keyFor(widget.index + 1, back), _DeckCard(word: back, task: widget.backTask, isFront: false, size: size)),
             if (showDeck && current != null && frontKey != _flungKey)
               slot(
                 frontKey!,
                 _DeckCard(
                   word: current,
+                  task: widget.currentTask,
                   isFront: true,
                   size: size,
                   dragX: _dragX,
@@ -196,6 +202,7 @@ class CardStackState extends State<CardStack> with TickerProviderStateMixin {
 class _DeckCard extends StatefulWidget {
   const _DeckCard({
     required this.word,
+    this.task,
     required this.isFront,
     required this.size,
     this.dragX,
@@ -205,6 +212,7 @@ class _DeckCard extends StatefulWidget {
   });
 
   final String word;
+  final String? task;
   final bool isFront;
   final double size;
   final ValueNotifier<double>? dragX;
@@ -257,7 +265,7 @@ class _DeckCardState extends State<_DeckCard> with SingleTickerProviderStateMixi
 
   @override
   Widget build(BuildContext context) {
-    final face = _CardFace(word: widget.word);
+    final face = _CardFace(word: widget.word, task: widget.task);
     final animated = AnimatedBuilder(
       animation: Listenable.merge([_spring, ?widget.dragX]),
       child: face,
@@ -318,7 +326,7 @@ class _ExitingCardState extends State<_ExitingCard> with SingleTickerProviderSta
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _c,
-        child: _CardFace(word: d.word),
+        child: _CardFace(word: d.word, task: d.task),
         builder: (context, child) {
           final t = Curves.easeInOut.transform(_c.value);
           final x = d.fromX + (d.direction * _exitDistance - d.fromX) * t;
@@ -371,9 +379,10 @@ class _OverlayCardState extends State<_OverlayCard> with SingleTickerProviderSta
 }
 
 class _CardFace extends StatelessWidget {
-  const _CardFace({required this.word});
+  const _CardFace({required this.word, this.task});
 
   final String word;
+  final String? task;
 
   @override
   Widget build(BuildContext context) {
@@ -388,10 +397,30 @@ class _CardFace extends StatelessWidget {
           BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 18, offset: const Offset(0, 6)),
         ],
       ),
-      child: Text(
-        _capitalize(word),
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: c.text, height: 1.15),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _capitalize(word),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: c.text, height: 1.15),
+          ),
+          if (task != null) ...[
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: c.secondary.withValues(alpha: 0.35),
+                borderRadius: gameBorderRadius,
+              ),
+              child: Text(
+                task!,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.text),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
