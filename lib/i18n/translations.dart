@@ -86,6 +86,7 @@ class Translations {
     required this.gs_pointsRequired,
     required this.gs_roundTimer,
     required this.gs_skipPenalty,
+    required this.gs_tiltControls,
     required this.gs_back,
     required this.gs_startGame,
     required this.gp_round,
@@ -347,6 +348,7 @@ class Translations {
   final String Function(int) gs_pointsRequired;
   final String Function(int) gs_roundTimer;
   final String gs_skipPenalty;
+  final String gs_tiltControls;
   final String gs_back;
   final String gs_startGame;
   final String Function(int) gp_round;
@@ -609,6 +611,7 @@ final en = Translations(
   gs_pointsRequired: (int points) => 'Points Required: ${points}',
   gs_roundTimer: (int seconds) => 'Round Timer: ${seconds}s',
   gs_skipPenalty: 'Skip Penalty',
+  gs_tiltControls: 'Gesture controls',
   gs_back: 'Back',
   gs_startGame: 'Start Game',
   gp_round: (int round) => 'Round ${round}',
@@ -871,6 +874,7 @@ final ru = Translations(
   gs_pointsRequired: (int points) => 'Очков для победы: ${points}',
   gs_roundTimer: (int seconds) => 'Таймер: ${seconds}с',
   gs_skipPenalty: 'Штраф за пропуск',
+  gs_tiltControls: 'Управление жестами',
   gs_back: 'Назад',
   gs_startGame: 'Начать игру',
   gp_round: (int round) => 'Раунд ${round}',

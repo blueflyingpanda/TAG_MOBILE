@@ -2,8 +2,13 @@ import 'dart:async';
 
 import 'package:sensors_plus/sensors_plus.dart';
 
+// Confirm the tilt direction shortly after it crosses the threshold.
 const _tiltConfirmationWindow = Duration(milliseconds: 80);
 
+/// Converts confirmed phone tilts into card actions.
+///
+/// Right tilts guess and left tilts skip by default. After each action, the
+/// detector waits for cooldown and a stable neutral reading before rearming.
 class TiltDetector {
   TiltDetector({
     required this.onTilt,
@@ -11,7 +16,6 @@ class TiltDetector {
     this.neutral = 0.8,
     this.cooldown = const Duration(milliseconds: 1000),
     this.settle = const Duration(milliseconds: 200),
-    this.tiltHold = Duration.zero,
     this.rightIsGuessed = true,
   });
 
@@ -20,7 +24,6 @@ class TiltDetector {
   final double neutral;
   final Duration cooldown;
   final Duration settle;
-  final Duration tiltHold;
   final bool rightIsGuessed;
 
   StreamSubscription<GyroscopeEvent>? _sub;
@@ -38,10 +41,12 @@ class TiltDetector {
     _resetTiltCandidate();
     _sub = gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval)
         .listen((e) {
-          final roll = -e.z + (-e.y * 0.5);
+          // Combine the z and y gyro rates into a single tilt signal.
+          final roll = e.z + (e.y * 0.5);
           final now = DateTime.now();
 
           if (!_armed) {
+            // Rearm only after cooldown and a stable return to neutral.
             final last = _lastTiltAt;
             final coolingDown = last != null && now.difference(last) < cooldown;
 
@@ -56,11 +61,10 @@ class TiltDetector {
             return;
           }
 
-          final guessed = roll >= threshold
-              ? rightIsGuessed
-              : roll <= -threshold
+          final guessedForDirection = roll >= 0
               ? !rightIsGuessed
-              : null;
+              : rightIsGuessed;
+          final guessed = roll.abs() >= threshold ? guessedForDirection : null;
 
           final candidate = _candidateGuessed;
           if (candidate != null) {
@@ -68,7 +72,7 @@ class TiltDetector {
             final withinWindow =
                 candidateAt != null &&
                 now.difference(candidateAt) <= _tiltConfirmationWindow;
-            final sameDirection = (roll >= 0 ? rightIsGuessed : !rightIsGuessed) == candidate;
+            final sameDirection = guessedForDirection == candidate;
             if (withinWindow && sameDirection && roll.abs() >= neutral) {
               _fire(roll, candidate);
               return;
