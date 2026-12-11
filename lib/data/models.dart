@@ -335,6 +335,7 @@ class GameSettings {
     required this.pointsRequired,
     required this.roundTimer,
     required this.skipPenalty,
+    this.tiltControlEnabled = false,
     this.tasks = false,
   });
 
@@ -344,6 +345,7 @@ class GameSettings {
   final int pointsRequired; // 10-100
   final int roundTimer; // 15-120, step 15
   final bool skipPenalty;
+  final bool tiltControlEnabled;
   final bool tasks;
 
   factory GameSettings.fromJson(Map<String, dynamic> j) => GameSettings(
@@ -353,6 +355,7 @@ class GameSettings {
         pointsRequired: (j['pointsRequired'] as num).toInt(),
         roundTimer: (j['roundTimer'] as num).toInt(),
         skipPenalty: j['skipPenalty'] as bool? ?? false,
+        tiltControlEnabled: j['tiltControlEnabled'] as bool? ?? false,
         tasks: j['tasks'] as bool? ?? false,
       );
 
@@ -363,6 +366,7 @@ class GameSettings {
         'pointsRequired': pointsRequired,
         'roundTimer': roundTimer,
         'skipPenalty': skipPenalty,
+        'tiltControlEnabled': tiltControlEnabled,
         'tasks': tasks,
       };
 }

@@ -18,7 +18,12 @@ GameTheme _theme({Map<String, int>? words}) => GameTheme(
       ),
     );
 
-GameState _game({bool skipPenalty = true, int points = 5, List<String> teams = const ['A', 'B']}) =>
+GameState _game({
+  bool skipPenalty = true,
+  bool tiltControlEnabled = false,
+  int points = 5,
+  List<String> teams = const ['A', 'B'],
+}) =>
     initializeGameState(GameSettings(
       theme: _theme(),
       selectedTeams: teams,
@@ -26,6 +31,7 @@ GameState _game({bool skipPenalty = true, int points = 5, List<String> teams = c
       pointsRequired: points,
       roundTimer: 60,
       skipPenalty: skipPenalty,
+      tiltControlEnabled: tiltControlEnabled,
     ));
 
 void main() {
@@ -90,11 +96,16 @@ void main() {
   });
 
   test('GameState survives a JSON round trip', () {
-    final s = _game().copyWith(roundResults: const [WordResult('w0', true)], lastWord: 'w9');
+    final s = _game(tiltControlEnabled: true)
+        .copyWith(roundResults: const [WordResult('w0', true)], lastWord: 'w9');
     final back = GameState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+    final legacySettings = Map<String, dynamic>.from(s.settings.toJson())
+      ..remove('tiltControlEnabled');
     expect(back.lastWord, 'w9');
     expect(back.roundResults.single.word, 'w0');
     expect(back.settings.theme.description.words.length, 40);
+    expect(back.settings.tiltControlEnabled, isTrue);
+    expect(GameSettings.fromJson(legacySettings).tiltControlEnabled, isFalse);
     expect(back.copyWith(lastWord: null).lastWord, isNull);
   });
 

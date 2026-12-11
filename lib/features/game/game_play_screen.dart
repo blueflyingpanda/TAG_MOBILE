@@ -13,6 +13,7 @@ import '../../game/tasks.dart';
 import '../../state/providers.dart';
 import '../../ui/widgets.dart';
 import 'card_stack.dart';
+import 'tilt_detector.dart';
 
 Color _colorOf(GameState game, String team) {
   final i = game.settings.selectedTeams.indexOf(team);
@@ -31,6 +32,7 @@ class GamePlayScreen extends ConsumerStatefulWidget {
 
 class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   final _deck = GlobalKey<CardStackState>();
+  late final _tiltDetector = TiltDetector(onTilt: _handleWord);
 
   // Per-round state (not persisted, as on web).
   bool _active = false;
@@ -56,6 +58,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _tiltDetector.stop();
     WakelockPlus.disable();
     super.dispose();
   }
@@ -116,12 +119,14 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     });
     WakelockPlus.enable();
     _startTicker();
+    if (game.settings.tiltControlEnabled) _tiltDetector.start();
   }
 
   void _endRound({bool timedOut = false}) {
     if (_ending) return;
     _ending = true;
     _ticker?.cancel();
+    _tiltDetector.stop();
     WakelockPlus.disable();
     if (timedOut) HapticFeedback.heavyImpact();
 
@@ -196,6 +201,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   void _pause() {
     if (_pausedOnce || _cheating) return;
     _ticker?.cancel();
+    _tiltDetector.stop();
     final remaining = _computeRemaining();
     final done = _roundWords.sublist(0, _results.length);
     final rest = shuffled(_roundWords.sublist(_results.length));
@@ -216,6 +222,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       _paused = false;
       _timerStart = DateTime.now().subtract(Duration(seconds: elapsed));
     });
+    if (_game.settings.tiltControlEnabled) _tiltDetector.start();
     _startTicker();
   }
 
