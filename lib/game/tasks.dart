@@ -1,16 +1,16 @@
 const taskEvery = 5;
 
-const tasksLabel = {
+const Map<String, String> tasksLabel = {
   'en': 'Tasks',
   'ru': 'Задания',
 };
 
-const tasksHint = {
+const Map<String, String> tasksHint = {
   'en': 'Every fifth word comes with a task',
   'ru': 'Каждое пятое слово с заданием',
 };
 
-const taskTexts = {
+const Map<String, List<String>> taskTexts = {
   'en': [
     'No words, gestures only',
     'Explain while chewing something',
