@@ -336,6 +336,7 @@ class GameSettings {
     required this.roundTimer,
     required this.skipPenalty,
     this.tiltControlEnabled = false,
+    this.tasks = false,
   });
 
   final GameTheme theme;
@@ -345,6 +346,7 @@ class GameSettings {
   final int roundTimer; // 15-120, step 15
   final bool skipPenalty;
   final bool tiltControlEnabled;
+  final bool tasks;
 
   factory GameSettings.fromJson(Map<String, dynamic> j) => GameSettings(
         theme: GameTheme.fromJson(j['theme'] as Map<String, dynamic>),
@@ -354,6 +356,7 @@ class GameSettings {
         roundTimer: (j['roundTimer'] as num).toInt(),
         skipPenalty: j['skipPenalty'] as bool? ?? false,
         tiltControlEnabled: j['tiltControlEnabled'] as bool? ?? false,
+        tasks: j['tasks'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -364,6 +367,7 @@ class GameSettings {
         'roundTimer': roundTimer,
         'skipPenalty': skipPenalty,
         'tiltControlEnabled': tiltControlEnabled,
+        'tasks': tasks,
       };
 }
 
